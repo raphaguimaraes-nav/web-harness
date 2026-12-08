@@ -1,0 +1,72 @@
+---
+name: review
+description: Criteria for reviewing a change for correctness, scope, and regressions. Use when reviewing a diff before a human approves it, and as the criteria requesting-code-review applies to the author's own task. Named review rather than code-review so it does not shadow a built-in of that name. This skill does not publish to a forge and does not approve.
+---
+
+# Review
+
+The human who approves is the gate. This review exists to make their read shorter, not to replace it. A review that lists style nits buries the one bug.
+
+This skill is the criteria. It does not post comments and it does not edit the branch.
+
+- The author finishing their own task loads `requesting-code-review` and applies this file as the requirements the reviewer subagent receives. The author then fixes what comes back.
+- Someone asking to review a merge request loads `reviewing-pull-requests`, which publishes. That skill still uses this file as the criteria.
+
+## Read the misses first
+
+`.agents/review-misses.md` is what humans caught in this repo that an AI review walked past. Read it before the diff. It is short on purpose, and every entry is there because the review already failed once on that shape.
+
+When the user corrects you on something this review already looked at and passed, that is an entry. Write it while you are still here. What was wrong, why the review walked past it, what to check instead. Three lines, and only for a real miss.
+
+## Ask first
+
+The diff does not say what the change was supposed to do. Before reviewing, ask for whatever the user has not already given you:
+
+- the diff, branch, or merge request, and how to read it
+- the ticket: what was asked for, and the reproduction steps or screenshots if it is a bug
+- anything already decided that the diff would otherwise look wrong against
+
+Do not reach for a ticket tracker yourself unless the skill that called you already did. A review that depends on your credentials is a review nobody else can reproduce.
+
+## Scope
+
+**Only lines the diff added or changed.** Read the surrounding file to understand how the change lands: the imports, the callers, the type it implements. Never report a finding on a line the author did not touch, however wrong that line is. Legacy cleanup is its own merge request.
+
+**Never suggest renaming an external contract.** Analytics event names and their parameter keys, API request and response fields, query parameter names, JSON keys, feature flag keys. These are agreed with somebody outside this repo, and a rename that looks like a style fix is an outage.
+
+**Every suggestion must compile.** If you cannot be sure, say what you would check instead of asserting it.
+
+## What to look for, in this order
+
+1. Does it do what the ticket asked? A correct implementation of the wrong thing is the most expensive finding and the easiest to miss.
+2. Does it break something it did not mean to touch? Check the other callers of everything it changed.
+3. Is the behaviour change covered by a test that would fail against the old code? When a flag guards it, is the flag-off path still intact and still tested?
+4. Is there anything here that does not need to exist? An abstraction with one implementation, a wrapper that forwards, a parameter nobody passes. A state whose fields combine into something no screen has an answer for, or a one-time effect stored as state.
+5. Only then, style the linter did not catch.
+
+## How to run it
+
+One pass over the whole diff. Above roughly ten changed files, split it: one subagent per file or per closely related group, each with the file's own diff and the scope rules above, then merge the findings and drop anything that landed on an untouched line.
+
+Discard files with nothing to report. Silence is the correct output for a clean file.
+
+## Output
+
+Findings ordered: what breaks, then what is wrong but survivable, then suggestions. No finding without a diff. No severity label. `reviewing-pull-requests` adds labels when it publishes. This skill does not.
+
+```
+`src/Order/application/useCases/submitOrder.ts:48`
+
+Nothing checks whether the request was aborted after the await, so leaving the page mid request still shows a confirmation.
+
+  const order = await orderRepository.submit(draft)
++ if (signal.aborted) return
+  setOrder(order)
+
+Breaks: open checkout, go back before it finishes, the page logs a state update on an unmounted tree.
+Fixes: the guard the other use cases in this layer already put after an await.
+```
+
+Two lines of why, not a paragraph. If a finding needs more than that, it is a conversation, not a review comment.
+
+End with nothing. No summary, no count, no praise for the parts that were fine.
