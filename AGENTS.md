@@ -26,13 +26,13 @@ Never write a number of skills, commands, or rules. The number is right on the d
 
 ## Before handing back
 
-Run the installer into a throwaway directory and check what it produced, rather than reasoning about the script:
+Run the installer's scenarios and the linter, rather than reasoning about the script:
 
 ```bash
-./install.sh /tmp/harness-check && find /tmp/harness-check -name SKILL.md -not -path '*/.git/*' | sort
+tests/install.test.sh && shellcheck install.sh tests/install.test.sh
 ```
 
-The script's `echo` is not evidence that a file was written. Read the file.
+The script's `echo` is not evidence that a file was written, so each scenario reads the files the installer left behind. A change to what `install.sh` does comes with a scenario that fails without it. Break the script on purpose once and watch that scenario fail before you trust it. CI runs both on Linux and on macOS, including the old bash macOS ships.
 
 Every Mermaid block has to render. The extractor below is the check, and a broken diagram fails it:
 
