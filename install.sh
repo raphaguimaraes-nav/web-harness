@@ -42,7 +42,7 @@ echo "harness -> $DST"
 
 mkdir -p /tmp/web-agent-harness-backup
 BACKUP="$(mktemp -d "/tmp/web-agent-harness-backup/$(basename "$DST")-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
-TOUCHED=(AGENTS.md .agents .claude/skills)
+TOUCHED=(AGENTS.md CLAUDE.md .claude/CLAUDE.md .agents .claude/skills)
 BACKED_UP=()
 for path in "${TOUCHED[@]}"; do
   [ -e "$DST/$path" ] || continue
@@ -168,6 +168,36 @@ fill_gitlab_project() {
 }
 
 fill_gitlab_project
+
+# Claude Code reads AGENTS.md only when the project has no CLAUDE.md. A project
+# that has one gets an import of AGENTS.md at its top, once. The rest is theirs.
+import_agents_md() {
+  local file="$1"
+  local import="$2"
+  [ -f "$file" ] || return 0
+  if [ -L "$file" ]; then
+    if [ "$(realpath "$file" 2>/dev/null)" != "$(realpath "$DST/AGENTS.md" 2>/dev/null)" ]; then
+      echo "  ${file#"$DST"/} is a link to another file, not editing it. Add @$import to it yourself"
+    fi
+    return 0
+  fi
+  if grep -Eq "(^|[[:space:]])@(\./)?${import//./\.}([[:space:]]|$)" "$file"; then
+    echo "  kept your ${file#"$DST"/}, which already imports AGENTS.md"
+    return 0
+  fi
+  local tmp
+  tmp="$(mktemp)"
+  { printf '@%s\n\n' "$import"; cat "$file"; } > "$tmp"
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
+  echo "  added @$import to the top of ${file#"$DST"/}, so Claude Code reads AGENTS.md"
+}
+
+import_agents_md "$DST/CLAUDE.md" AGENTS.md
+import_agents_md "$DST/.claude/CLAUDE.md" ../AGENTS.md
+if [ -f "$DST/CLAUDE.local.md" ] && [ ! -f "$DST/CLAUDE.md" ] && [ ! -f "$DST/.claude/CLAUDE.md" ]; then
+  echo "  CLAUDE.local.md stops Claude Code from reading AGENTS.md. Add @AGENTS.md to it on each machine that has one"
+fi
 
 mkdir -p "$DST/.claude/skills"
 LINKED=0

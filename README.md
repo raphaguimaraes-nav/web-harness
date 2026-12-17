@@ -118,6 +118,7 @@ An existing `AGENTS.md` is never overwritten on a first install: the installer w
 | file | on update | read when |
 |---|---|---|
 | `AGENTS.md` | replaced | every task, by every tool |
+| `CLAUDE.md` | **kept**. The installer adds `@AGENTS.md` at the top once, when it is missing | every task, by Claude Code |
 | `.agents/skills/` shipped by this harness, and the vendored Superpowers skills | replaced | when the task matches one |
 | `.agents/skills/web-app-navigation/` | **kept**, created on first browser use | before driving the running app |
 | `.agents/stack.md` | replaced | at project creation or when scaffolding something new, not daily |
@@ -132,7 +133,7 @@ An existing `AGENTS.md` is never overwritten on a first install: the installer w
 
 ## Tool support
 
-`AGENTS.md` is read natively by Claude Code, Cursor, Codex, Copilot and Devin. Skills live in `.agents/skills/`, which Cursor, Codex, Copilot, Gemini CLI and Devin all read; Claude Code only reads `.claude/skills/`, so the installer symlinks each skill there.
+`AGENTS.md` is read natively by Cursor, Codex, Copilot and Devin. Claude Code reads it only when the project has no `CLAUDE.md`, and not on Bedrock, Vertex or Foundry. In a project that has a `CLAUDE.md`, or `.claude/CLAUDE.md`, the installer adds an `@AGENTS.md` import at its top, once, and leaves the rest of the file alone. A `CLAUDE.local.md` with no `CLAUDE.md` beside it also hides `AGENTS.md`. It is personal and not committed, so the installer only warns about it. Skills live in `.agents/skills/`, which Cursor, Codex, Copilot, Gemini CLI and Devin all read; Claude Code only reads `.claude/skills/`, so the installer symlinks each skill there.
 
 Gemini CLI reads `GEMINI.md` by default. To point it at `AGENTS.md`, add `.gemini/settings.json` with `{"context":{"fileName":["AGENTS.md","GEMINI.md"]}}`. The installer does not write this.
 
