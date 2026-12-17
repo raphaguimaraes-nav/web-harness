@@ -6,7 +6,7 @@ How an AI agent is expected to work in a web repo. The point is verification: th
 ./install.sh ../my-web-repo
 ```
 
-The installer copies this harness and the vendored Superpowers skills into that repo. It does not install a Cursor plugin, and it does not sign anyone into GitLab. Publishing review comments still needs the GitLab connector signed in on the reviewer's machine.
+The installer copies this harness and the Superpowers skills that fit it into that repo. It does not install a Cursor plugin, and it does not sign anyone into GitLab. Publishing review comments still needs the GitLab connector signed in on the reviewer's machine.
 
 On install it reads `git remote get-url origin`. When that remote is GitLab, it asks you to confirm the project path and writes it to `.agents/project.md`. Without a terminal, it records the path it found. A remote that is not GitLab leaves `gitlab-project: TODO` for you to fill.
 
@@ -138,7 +138,7 @@ Gemini CLI reads `GEMINI.md` by default. To point it at `AGENTS.md`, add `.gemin
 
 ## Skills
 
-A skill loads when the work reaches it, never at the start of every task. Superpowers skills are copied in alongside these. Brainstorming owns the design. `writing-plans` owns the plan. `test-driven-development` owns the failing test. `requesting-code-review` owns the author's own review. `receiving-code-review` owns a comment that came back. `reviewing-pull-requests` owns publishing.
+A skill loads when the work reaches it, never at the start of every task. Superpowers skills are copied in alongside these, but only the ones named in `VENDOR_SKILLS` in `install.sh`. The rest commit, branch, push, or load skills on their own, and `AGENTS.md` forbids all of that without a request. `AGENTS.md` also says what replaces them: the agent leaves the work uncommitted and executes the plan itself. A re-run removes the ones an earlier install copied. Brainstorming owns the design. `writing-plans` owns the plan. `test-driven-development` owns the failing test. `requesting-code-review` owns the author's own review. `receiving-code-review` owns a comment that came back. `reviewing-pull-requests` owns publishing.
 
 | skill | loads when | what it does |
 |---|---|---|

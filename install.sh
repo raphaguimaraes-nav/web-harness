@@ -9,6 +9,27 @@ VENDOR="$ROOT/vendor/superpowers/skills"
 mkdir -p "${1:-.}"
 DST="$(cd "${1:-.}" && pwd)"
 HARNESS_SKILLS=(review reviewing-pull-requests cypress browser grill-me grilling)
+# Superpowers skills that fit AGENTS.md. The rest of vendor/ commits, branches,
+# pushes, or loads skills on its own, which AGENTS.md forbids without a request.
+VENDOR_SKILLS=(
+  brainstorming
+  writing-plans
+  test-driven-development
+  systematic-debugging
+  verification-before-completion
+  requesting-code-review
+  receiving-code-review
+  dispatching-parallel-agents
+)
+# Skills an earlier version of this harness installed. Removed on update.
+RETIRED_SKILLS=(
+  using-superpowers
+  using-git-worktrees
+  finishing-a-development-branch
+  executing-plans
+  subagent-driven-development
+  writing-skills
+)
 MARKER=.agents/.harness-version
 
 if [ "$DST" = "$ROOT" ]; then
@@ -48,13 +69,26 @@ for name in "${HARNESS_SKILLS[@]}"; do
 done
 
 if [ -d "$VENDOR" ]; then
-  for dir in "$VENDOR"/*/; do
-    [ -d "$dir" ] || continue
-    copy_skill "$(basename "$dir")" "${dir%/}"
+  for name in "${VENDOR_SKILLS[@]}"; do
+    if [ -d "$VENDOR/$name" ]; then
+      copy_skill "$name" "$VENDOR/$name"
+    else
+      echo "  vendor/superpowers/skills/$name is missing. Not copied" >&2
+    fi
   done
 else
   echo "  vendor/superpowers/skills is missing. Superpowers skills were not copied" >&2
 fi
+
+for name in "${RETIRED_SKILLS[@]}"; do
+  if [ -e "$DST/.agents/skills/$name" ]; then
+    rm -rf "${DST:?}/.agents/skills/$name"
+    echo "  removed .agents/skills/$name, which this harness no longer ships"
+  fi
+  if [ -L "$DST/.claude/skills/$name" ]; then
+    rm "$DST/.claude/skills/$name"
+  fi
+done
 
 MERGE_NEEDED=false
 CREATED=()

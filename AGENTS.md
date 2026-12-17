@@ -6,6 +6,8 @@ The `template/AGENTS.md` in here is the file every installed project reads on ev
 
 Do not edit files under `vendor/superpowers/`. Replace that tree when you mean to take a newer Superpowers, and keep its `LICENSE` beside it.
 
+Only the skills in `VENDOR_SKILLS` in `install.sh` reach a project. When you replace the tree, grep the new skills for commit, branch, worktree, push, and the names of skills that are not installed. A new skill, or a new step in a kept one, that does any of that either stays out of the list or gets a line in the precedence paragraph of `template/AGENTS.md`. A skill taken out of the list goes into `RETIRED_SKILLS`, so a re-run removes it from projects.
+
 ## The diagrams are part of the structure
 
 `README.md` carries one Mermaid diagram in three bands: the cycle, the files the agent reads coloured by who owns them after an install, and the skills. It is the first thing a reader sees and the only picture of the repo that exists.
