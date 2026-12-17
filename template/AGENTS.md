@@ -38,6 +38,13 @@ Brainstorming owns the design. The standard path is:
 
 Specs are written to `superpowers/specs/`. Plans are written to `superpowers/plans/`. Those paths override the `docs/superpowers/` default inside the vendored skills. A skill that says to follow the project's preference is looking at this paragraph.
 
+This file wins over every skill installed with it. The Superpowers skills were written for repos where the agent commits as it goes. Here it does not:
+
+- Where a skill says to commit, create a branch or a worktree, or push, leave the work uncommitted in the current checkout and carry on. Say in the handback what is ready to commit.
+- A plan has no commit steps. Write it without them.
+- `requesting-code-review` reviews a range of commits, and yours are not committed. Give the reviewer `HEAD` as the base and the working tree as the change: `git diff HEAD`, plus the new files `git status --short` lists.
+- When `writing-plans` hands off, execute the plan yourself in this session, task by task, through `test-driven-development`. `executing-plans` and `subagent-driven-development` are not installed, and a plan that names them is pointing at this paragraph.
+
 A small, direct task whose shape is already in a sibling file does not open that path. Say so in one line, name the sibling, and start at `test-driven-development`. Do not write a spec to decorate a change that was already decided.
 
 `grill-me` is optional. It does not load on its own. Suggest it and wait for a yes, or run it when someone names it. It runs only in these cases:
@@ -142,6 +149,8 @@ Before handing back, run the format, lint, typecheck and test commands in `.agen
 ## Never without being asked
 
 Create or switch branches, stage, commit, push, open or update a merge request, post a comment, approve, or create a ticket.
+
+When someone asks you to commit, the commit is theirs and names no agent. No `Co-Authored-By` trailer for an AI, no "Generated with" line, and no agent as author or committer. Coding tools add that trailer by default, so it lands unless you take it out. Write the message without it, and after the commit read it back with `git log -1` before you report the commit as done.
 
 `reviewing-pull-requests` is the exception for posting: when someone asked you to review a merge request, publishing the review comments is the task.
 

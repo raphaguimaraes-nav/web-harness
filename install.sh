@@ -9,6 +9,27 @@ VENDOR="$ROOT/vendor/superpowers/skills"
 mkdir -p "${1:-.}"
 DST="$(cd "${1:-.}" && pwd)"
 HARNESS_SKILLS=(review reviewing-pull-requests cypress browser grill-me grilling)
+# Superpowers skills that fit AGENTS.md. The rest of vendor/ commits, branches,
+# pushes, or loads skills on its own, which AGENTS.md forbids without a request.
+VENDOR_SKILLS=(
+  brainstorming
+  writing-plans
+  test-driven-development
+  systematic-debugging
+  verification-before-completion
+  requesting-code-review
+  receiving-code-review
+  dispatching-parallel-agents
+)
+# Skills an earlier version of this harness installed. Removed on update.
+RETIRED_SKILLS=(
+  using-superpowers
+  using-git-worktrees
+  finishing-a-development-branch
+  executing-plans
+  subagent-driven-development
+  writing-skills
+)
 MARKER=.agents/.harness-version
 
 if [ "$DST" = "$ROOT" ]; then
@@ -21,7 +42,7 @@ echo "harness -> $DST"
 
 mkdir -p /tmp/web-agent-harness-backup
 BACKUP="$(mktemp -d "/tmp/web-agent-harness-backup/$(basename "$DST")-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
-TOUCHED=(AGENTS.md .agents .claude/skills)
+TOUCHED=(AGENTS.md CLAUDE.md .claude/CLAUDE.md .agents .claude/skills)
 BACKED_UP=()
 for path in "${TOUCHED[@]}"; do
   [ -e "$DST/$path" ] || continue
@@ -48,13 +69,26 @@ for name in "${HARNESS_SKILLS[@]}"; do
 done
 
 if [ -d "$VENDOR" ]; then
-  for dir in "$VENDOR"/*/; do
-    [ -d "$dir" ] || continue
-    copy_skill "$(basename "$dir")" "${dir%/}"
+  for name in "${VENDOR_SKILLS[@]}"; do
+    if [ -d "$VENDOR/$name" ]; then
+      copy_skill "$name" "$VENDOR/$name"
+    else
+      echo "  vendor/superpowers/skills/$name is missing. Not copied" >&2
+    fi
   done
 else
   echo "  vendor/superpowers/skills is missing. Superpowers skills were not copied" >&2
 fi
+
+for name in "${RETIRED_SKILLS[@]}"; do
+  if [ -e "$DST/.agents/skills/$name" ]; then
+    rm -rf "${DST:?}/.agents/skills/$name"
+    echo "  removed .agents/skills/$name, which this harness no longer ships"
+  fi
+  if [ -L "$DST/.claude/skills/$name" ]; then
+    rm "$DST/.claude/skills/$name"
+  fi
+done
 
 MERGE_NEEDED=false
 CREATED=()
@@ -134,6 +168,36 @@ fill_gitlab_project() {
 }
 
 fill_gitlab_project
+
+# Claude Code reads AGENTS.md only when the project has no CLAUDE.md. A project
+# that has one gets an import of AGENTS.md at its top, once. The rest is theirs.
+import_agents_md() {
+  local file="$1"
+  local import="$2"
+  [ -f "$file" ] || return 0
+  if [ -L "$file" ]; then
+    if [ "$(realpath "$file" 2>/dev/null)" != "$(realpath "$DST/AGENTS.md" 2>/dev/null)" ]; then
+      echo "  ${file#"$DST"/} is a link to another file, not editing it. Add @$import to it yourself"
+    fi
+    return 0
+  fi
+  if grep -Eq "(^|[[:space:]])@(\./)?${import//./\.}([[:space:]]|$)" "$file"; then
+    echo "  kept your ${file#"$DST"/}, which already imports AGENTS.md"
+    return 0
+  fi
+  local tmp
+  tmp="$(mktemp)"
+  { printf '@%s\n\n' "$import"; cat "$file"; } > "$tmp"
+  cat "$tmp" > "$file"
+  rm -f "$tmp"
+  echo "  added @$import to the top of ${file#"$DST"/}, so Claude Code reads AGENTS.md"
+}
+
+import_agents_md "$DST/CLAUDE.md" AGENTS.md
+import_agents_md "$DST/.claude/CLAUDE.md" ../AGENTS.md
+if [ -f "$DST/CLAUDE.local.md" ] && [ ! -f "$DST/CLAUDE.md" ] && [ ! -f "$DST/.claude/CLAUDE.md" ]; then
+  echo "  CLAUDE.local.md stops Claude Code from reading AGENTS.md. Add @AGENTS.md to it on each machine that has one"
+fi
 
 mkdir -p "$DST/.claude/skills"
 LINKED=0

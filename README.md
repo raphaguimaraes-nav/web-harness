@@ -6,7 +6,7 @@ How an AI agent is expected to work in a web repo. The point is verification: th
 ./install.sh ../my-web-repo
 ```
 
-The installer copies this harness and the vendored Superpowers skills into that repo. It does not install a Cursor plugin, and it does not sign anyone into GitLab. Publishing review comments still needs the GitLab connector signed in on the reviewer's machine.
+The installer copies this harness and the Superpowers skills that fit it into that repo. It does not install a Cursor plugin, and it does not sign anyone into GitLab. Publishing review comments still needs the GitLab connector signed in on the reviewer's machine.
 
 On install it reads `git remote get-url origin`. When that remote is GitLab, it asks you to confirm the project path and writes it to `.agents/project.md`. Without a terminal, it records the path it found. A remote that is not GitLab leaves `gitlab-project: TODO` for you to fill.
 
@@ -118,6 +118,7 @@ An existing `AGENTS.md` is never overwritten on a first install: the installer w
 | file | on update | read when |
 |---|---|---|
 | `AGENTS.md` | replaced | every task, by every tool |
+| `CLAUDE.md` | **kept**. The installer adds `@AGENTS.md` at the top once, when it is missing | every task, by Claude Code |
 | `.agents/skills/` shipped by this harness, and the vendored Superpowers skills | replaced | when the task matches one |
 | `.agents/skills/web-app-navigation/` | **kept**, created on first browser use | before driving the running app |
 | `.agents/stack.md` | replaced | at project creation or when scaffolding something new, not daily |
@@ -132,13 +133,13 @@ An existing `AGENTS.md` is never overwritten on a first install: the installer w
 
 ## Tool support
 
-`AGENTS.md` is read natively by Claude Code, Cursor, Codex, Copilot and Devin. Skills live in `.agents/skills/`, which Cursor, Codex, Copilot, Gemini CLI and Devin all read; Claude Code only reads `.claude/skills/`, so the installer symlinks each skill there.
+`AGENTS.md` is read natively by Cursor, Codex, Copilot and Devin. Claude Code reads it only when the project has no `CLAUDE.md`, and not on Bedrock, Vertex or Foundry. In a project that has a `CLAUDE.md`, or `.claude/CLAUDE.md`, the installer adds an `@AGENTS.md` import at its top, once, and leaves the rest of the file alone. A `CLAUDE.local.md` with no `CLAUDE.md` beside it also hides `AGENTS.md`. It is personal and not committed, so the installer only warns about it. Skills live in `.agents/skills/`, which Cursor, Codex, Copilot, Gemini CLI and Devin all read; Claude Code only reads `.claude/skills/`, so the installer symlinks each skill there.
 
 Gemini CLI reads `GEMINI.md` by default. To point it at `AGENTS.md`, add `.gemini/settings.json` with `{"context":{"fileName":["AGENTS.md","GEMINI.md"]}}`. The installer does not write this.
 
 ## Skills
 
-A skill loads when the work reaches it, never at the start of every task. Superpowers skills are copied in alongside these. Brainstorming owns the design. `writing-plans` owns the plan. `test-driven-development` owns the failing test. `requesting-code-review` owns the author's own review. `receiving-code-review` owns a comment that came back. `reviewing-pull-requests` owns publishing.
+A skill loads when the work reaches it, never at the start of every task. Superpowers skills are copied in alongside these, but only the ones named in `VENDOR_SKILLS` in `install.sh`. The rest commit, branch, push, or load skills on their own, and `AGENTS.md` forbids all of that without a request. `AGENTS.md` also says what replaces them: the agent leaves the work uncommitted and executes the plan itself. A re-run removes the ones an earlier install copied. Brainstorming owns the design. `writing-plans` owns the plan. `test-driven-development` owns the failing test. `requesting-code-review` owns the author's own review. `receiving-code-review` owns a comment that came back. `reviewing-pull-requests` owns publishing.
 
 | skill | loads when | what it does |
 |---|---|---|

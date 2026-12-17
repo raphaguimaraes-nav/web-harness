@@ -6,6 +6,12 @@ The `template/AGENTS.md` in here is the file every installed project reads on ev
 
 Do not edit files under `vendor/superpowers/`. Replace that tree when you mean to take a newer Superpowers, and keep its `LICENSE` beside it.
 
+Only the skills in `VENDOR_SKILLS` in `install.sh` reach a project. When you replace the tree, grep the new skills for commit, branch, worktree, push, and the names of skills that are not installed. A new skill, or a new step in a kept one, that does any of that either stays out of the list or gets a line in the precedence paragraph of `template/AGENTS.md`. A skill taken out of the list goes into `RETIRED_SKILLS`, so a re-run removes it from projects.
+
+## Commits name no agent
+
+A commit in this repo names no agent: no `Co-Authored-By` trailer for an AI, no "Generated with" line, and no agent as author or committer. The person who asked for the commit is its author. Coding tools add the trailer by default, so take it out before committing and read the message back with `git log -1`. `template/AGENTS.md` ships the same rule to projects. Change one, change the other.
+
 ## The diagrams are part of the structure
 
 `README.md` carries one Mermaid diagram in three bands: the cycle, the files the agent reads coloured by who owns them after an install, and the skills. It is the first thing a reader sees and the only picture of the repo that exists.
@@ -20,13 +26,13 @@ Never write a number of skills, commands, or rules. The number is right on the d
 
 ## Before handing back
 
-Run the installer into a throwaway directory and check what it produced, rather than reasoning about the script:
+Run the installer's scenarios and the linter, rather than reasoning about the script:
 
 ```bash
-./install.sh /tmp/harness-check && find /tmp/harness-check -name SKILL.md -not -path '*/.git/*' | sort
+tests/install.test.sh && shellcheck install.sh tests/install.test.sh
 ```
 
-The script's `echo` is not evidence that a file was written. Read the file.
+The script's `echo` is not evidence that a file was written, so each scenario reads the files the installer left behind. A change to what `install.sh` does comes with a scenario that fails without it. Break the script on purpose once and watch that scenario fail before you trust it. CI runs both on Linux and on macOS, including the old bash macOS ships.
 
 Every Mermaid block has to render. The extractor below is the check, and a broken diagram fails it:
 
