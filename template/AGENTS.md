@@ -150,6 +150,8 @@ Before handing back, run the format, lint, typecheck and test commands in `.agen
 
 Create or switch branches, stage, commit, push, open or update a merge request, post a comment, approve, or create a ticket.
 
+When someone asks you to commit, the commit is theirs and names no agent. No `Co-Authored-By` trailer for an AI, no "Generated with" line, and no agent as author or committer. Coding tools add that trailer by default, so it lands unless you take it out. Write the message without it, and after the commit read it back with `git log -1` before you report the commit as done.
+
 `reviewing-pull-requests` is the exception for posting: when someone asked you to review a merge request, publishing the review comments is the task.
 
 Never expose tokens, credentials, or private customer data outside approved systems.
